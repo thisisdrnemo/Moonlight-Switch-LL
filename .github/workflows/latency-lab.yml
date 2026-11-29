@@ -1,0 +1,59 @@
+name: Latency lab (Switch)
+
+# Builds two otherwise identical Moonlight-Switch versions for A/B testing:
+# one with triple buffering (the normal 3 swapchain images) and one with
+# double buffering (2 images). Run it from the Actions tab, or push to a
+# branch whose name starts with "latency-".
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'latency-**' ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Switch (${{ matrix.framebuffers }} swapchain images)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        framebuffers: [ 3, 2 ]
+
+    container:
+      image: docker://devkitpro/devkita64:latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Remove useless fonts
+        run: rm -rf ./resources/font
+
+      - name: Remove enet
+        run: dkp-pacman --noconfirm -R switch-enet
+
+      - name: Run cmake
+        continue-on-error: true
+        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON -DSWITCH_FRAMEBUFFERS=${{ matrix.framebuffers }}
+
+      - name: Dirty second cmake run
+        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON -DSWITCH_FRAMEBUFFERS=${{ matrix.framebuffers }}
+
+      - name: Run build
+        run: make -C build/switch Moonlight.nro -j8
+
+      - name: Rename artifact
+        run: mv build/switch/Moonlight.nro build/switch/Moonlight-Switch-${{ matrix.framebuffers }}fb.nro
+
+      - name: Upload nro
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moonlight-Switch-${{ matrix.framebuffers }}fb
+          path: build/switch/Moonlight-Switch-${{ matrix.framebuffers }}fb.nro
+          if-no-files-found: error

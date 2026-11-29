@@ -1,6 +1,7 @@
 [submodule "extern/borealis"]
 	path = extern/borealis
-	url = https://github.com/XITRIX/borealis.git
+	url = https://github.com/thisisdrnemo/borealis.git
+	branch = latency-lab
 [submodule "extern/moonlight-common-c"]
 	path = extern/moonlight-common-c
 	url = https://github.com/XITRIX/moonlight-common-c.git
