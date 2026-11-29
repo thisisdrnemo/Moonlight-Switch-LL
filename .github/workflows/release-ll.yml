@@ -1,0 +1,54 @@
+name: Release Moonlight-Switch-LL
+
+# Builds the Switch version and publishes a GitHub release when a tag like
+# v1.5.0-LL1 is pushed. Release notes come from .github/release-notes.md.
+
+on:
+  push:
+    tags: [ 'v*-LL*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: docker://devkitpro/devkita64:latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Remove useless fonts
+        run: rm -rf ./resources/font
+
+      - name: Remove enet
+        run: dkp-pacman --noconfirm -R switch-enet
+
+      - name: Run cmake
+        continue-on-error: true
+        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON "-DSWITCH_APP_TITLE=Moonlight-Switch-LL"
+
+      - name: Dirty second cmake run
+        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON "-DSWITCH_APP_TITLE=Moonlight-Switch-LL"
+
+      - name: Run build
+        run: make -C build/switch Moonlight.nro -j8
+
+      - name: Prepare files
+        run: |
+          mkdir -p dist
+          cp build/switch/Moonlight.nro dist/Moonlight-Switch-LL.nro
+          cp build/switch/Moonlight.elf dist/Moonlight-Switch-LL-debug.elf
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Moonlight-Switch-LL ${{ github.ref_name }}
+          body_path: .github/release-notes.md
+          files: |
+            dist/Moonlight-Switch-LL.nro
+            dist/Moonlight-Switch-LL-debug.elf
