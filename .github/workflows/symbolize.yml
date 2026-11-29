@@ -1,0 +1,43 @@
+name: Symbolize crash addresses
+
+# Turns crash report offsets ("Moonlight + 0x...") into function names and
+# source lines, using the Debug elf of an earlier latency lab build.
+# Edit .github/symbolize.txt and push to a branch starting with "symbolize-":
+#   line 1: run id of the build, line 2: artifact name, line 3: offsets.
+
+on:
+  push:
+    branches: [ 'symbolize-**' ]
+    paths: [ '.github/symbolize.txt' ]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  symbolize:
+    runs-on: ubuntu-latest
+    container:
+      image: docker://devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read request
+        id: req
+        run: |
+          echo "run_id=$(sed -n 1p .github/symbolize.txt)" >> "$GITHUB_OUTPUT"
+          echo "artifact=$(sed -n 2p .github/symbolize.txt)" >> "$GITHUB_OUTPUT"
+          echo "offsets=$(sed -n 3p .github/symbolize.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.req.outputs.artifact }}
+          run-id: ${{ steps.req.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: elf
+      - name: Symbolize
+        run: |
+          ELF=$(find elf -name '*.elf' | head -1)
+          echo "ELF: $ELF"
+          for off in ${{ steps.req.outputs.offsets }}; do
+            echo "== $off"
+            /opt/devkitpro/devkitA64/bin/aarch64-none-elf-addr2line -f -C -i -e "$ELF" "$off"
+          done
