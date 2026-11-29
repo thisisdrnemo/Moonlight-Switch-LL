@@ -60,14 +60,6 @@
                 height="auto"
                 fontSize="15"
                 textColor="@theme/brls/header/subtitle"
-                text="@i18n/about/thanks_ll"
-                marginTop="8"/>
-
-            <brls:Label
-                width="auto"
-                height="auto"
-                fontSize="15"
-                textColor="@theme/brls/header/subtitle"
                 text="@i18n/about/thanks_1"
                 marginTop="8"/>
 
