@@ -5,6 +5,8 @@
 * **Low latency mode** (Settings > Latency, or the in-game menu): turns V-Sync off while streaming and caps drawing at 90, 120 or 144 per second. On a Switch Lite it removed about two frames (roughly 33 ms) of delay compared with a Steam Deck on the same PC.
 * **Stats overlay styles**: off, compact, latency or full, with battery level, chip temperature and an optional dark background.
 
+**Made with AI:** the investigation and testing were done by Dr. NEMO; the code was written with Claude (Anthropic's AI) in a back-and-forth where every change was measured on real hardware before it was kept.
+
 Details, measurements and test setup: [docs/LATENCY_LAB.md](docs/LATENCY_LAB.md). All credit for Moonlight-Switch itself goes to XITRIX and its contributors; the original README follows.
 
 ---
