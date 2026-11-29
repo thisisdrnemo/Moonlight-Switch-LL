@@ -142,6 +142,14 @@ endif ()
 unset(_moonlight_vcpkg_triplet_dir)
 
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+# Latency experiments: number of swapchain images on Switch (empty = borealis default of 3).
+# Example: cmake ... -DSWITCH_FRAMEBUFFERS=2 for double buffering.
+set(SWITCH_FRAMEBUFFERS "" CACHE STRING "Switch swapchain image count (2 or 3)")
+if (SWITCH_FRAMEBUFFERS)
+    message(STATUS "Switch swapchain images: ${SWITCH_FRAMEBUFFERS}")
+    add_definitions(-DBRLS_SWITCH_FRAMEBUFFERS_COUNT=${SWITCH_FRAMEBUFFERS})
+endif ()
+
 add_subdirectory(extern)
 
 # setting src and include
