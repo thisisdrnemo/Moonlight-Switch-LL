@@ -2,7 +2,7 @@
 
 **This is a fork of [Moonlight-Switch](https://github.com/XITRIX/Moonlight-Switch) by XITRIX with a low latency mode, by Dr. NEMO.**
 
-* **Low latency mode** (Settings > Latency, or the in-game menu): turns V-Sync off while streaming and caps drawing at 90, 120 or 144 per second. On a Switch Lite it removed about two frames (roughly 33 ms) of delay compared with a Steam Deck on the same PC.
+* **Low latency mode** (Settings > Latency, or the in-game menu): turns V-Sync off while streaming and caps drawing at 90, 120 or 144 per second. On a Switch Lite (overclocked with sys-clk, system 22.5, Atmosphère 1.12.0|E) it removed about two frames (roughly 33 ms) of delay compared with a Steam Deck on the same PC.
 * **Stats overlay styles**: off, compact, latency or full, with battery level, chip temperature and an optional dark background.
 
 **Made with AI:** the investigation and testing were done by Dr. NEMO; the code was written with Claude (Anthropic's AI) in a back-and-forth where every change was measured on real hardware before it was kept.

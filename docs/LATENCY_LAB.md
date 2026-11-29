@@ -17,7 +17,7 @@ visible tearing.
 The code was written with Claude (Anthropic's AI); Dr. NEMO directed the work
 and did all testing and measurements on real hardware.
 
-Tested on an overclocked Switch Lite, system version 22.5, Atmosphère
+Tested on a Switch Lite overclocked with sys-clk, system version 22.5, Atmosphère
 1.12.0|E, with Apollo on a Windows 11 PC (AMD Radeon RX 5700 XT), 720p,
 60 fps, 20 Mbps.
 
