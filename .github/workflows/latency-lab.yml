@@ -22,7 +22,7 @@ jobs:
       matrix:
         include:
           - variant: nemo
-            title: Moonlight (Nemo)
+            title: Moonlight Nemo
             options: ""
 
     container:
