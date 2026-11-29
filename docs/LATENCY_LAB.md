@@ -94,6 +94,20 @@ The workflow now builds two variants with their own names in the homebrew menu:
 **Moonlight base** (normal) and **Moonlight nosync** (V-Sync off). The overlay
 line "Swapchain images | swap interval" shows which one is running.
 
+### Result
+
+* Accurate timer test (openipc high-resolution timer): Steam Deck 0 ms,
+  Switch 34 ms behind the monitor.
+* Uncapped V-Sync off crashes when the stream starts: deko3d finds its GPU
+  queue in an error state while presenting (`dkQueuePresentImage` ->
+  `Queue::flush`). Probably the GPU is flooded and something (likely a decoded
+  video surface) is reused while still in use.
+
+## Experiment 3: V-Sync off, capped at 120 draws per second
+
+Option `SWITCH_STREAM_FPS_LIMIT=120` together with swap interval 0. Built as
+**Moonlight nosync120**. If it does not crash, the flood was the problem.
+
 ## Ideas for later (not implemented yet)
 
 * Pick the video frame as late as possible before the next refresh, instead

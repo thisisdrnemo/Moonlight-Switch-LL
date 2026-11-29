@@ -158,6 +158,14 @@ if (NOT SWITCH_STREAM_SWAP_INTERVAL STREQUAL "")
     add_definitions(-DLATENCY_LAB_STREAM_SWAP_INTERVAL=${SWITCH_STREAM_SWAP_INTERVAL})
 endif ()
 
+# Latency experiments: cap the draw rate while streaming (empty = no cap).
+# Useful together with V-Sync off, so the GPU is not flooded with frames.
+set(SWITCH_STREAM_FPS_LIMIT "" CACHE STRING "Max draws per second while streaming")
+if (SWITCH_STREAM_FPS_LIMIT)
+    message(STATUS "Draw rate cap during streaming: ${SWITCH_STREAM_FPS_LIMIT}")
+    add_definitions(-DLATENCY_LAB_STREAM_FPS_LIMIT=${SWITCH_STREAM_FPS_LIMIT})
+endif ()
+
 # Name shown in the homebrew menu, so test builds can be told apart.
 set(SWITCH_APP_TITLE "Moonlight" CACHE STRING "App title shown in the Switch homebrew menu")
 

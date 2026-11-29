@@ -5,7 +5,8 @@ name: Latency lab (Switch)
 # Actions tab, or push to a branch whose name starts with "latency-".
 #
 #   base    normal behaviour (3 swapchain images, V-Sync on)
-#   nosync  V-Sync off while streaming (menus stay synced)
+#   nosync120  V-Sync off while streaming, capped at 120 draws per second
+#              (uncapped V-Sync off crashed with a GPU queue error)
 
 on:
   workflow_dispatch:
@@ -27,9 +28,9 @@ jobs:
           - variant: base
             title: Moonlight base
             options: ""
-          - variant: nosync
-            title: Moonlight nosync
-            options: -DSWITCH_STREAM_SWAP_INTERVAL=0
+          - variant: nosync120
+            title: Moonlight nosync120
+            options: -DSWITCH_STREAM_SWAP_INTERVAL=0 -DSWITCH_STREAM_FPS_LIMIT=120
 
     container:
       image: docker://devkitpro/devkita64:latest

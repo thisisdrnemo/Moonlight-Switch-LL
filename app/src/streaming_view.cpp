@@ -75,6 +75,10 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
     // Latency lab: change V-Sync only while streaming; restored in the destructor.
     Application::setSwapInterval(LATENCY_LAB_STREAM_SWAP_INTERVAL);
 #endif
+#ifdef LATENCY_LAB_STREAM_FPS_LIMIT
+    // Latency lab: cap draws per second while streaming; removed in the destructor.
+    Application::setLimitedFPS(LATENCY_LAB_STREAM_FPS_LIMIT);
+#endif
 
     setFocusable(true);
     setHideHighlight(true);
@@ -588,6 +592,9 @@ StreamingView::~StreamingView() {
 #endif
 #ifdef LATENCY_LAB_STREAM_SWAP_INTERVAL
     Application::setSwapInterval(1);
+#endif
+#ifdef LATENCY_LAB_STREAM_FPS_LIMIT
+    Application::setLimitedFPS(0);
 #endif
     
     Application::getPlatform()->disableScreenDimming(false);
