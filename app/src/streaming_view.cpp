@@ -376,7 +376,7 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
                 "Draw interval: {:.1f} | {:.1f} ms\n"
                 "Swapchain image wait: {:.1f} | {:.1f} ms\n"
                 "Draws without new frame: {}",
-                swapchainImages, brls::VideoContext::swapInterval,
+                swapchainImages, ::VideoContext::swapInterval,
                 lat.hostProcessing.avgMs, lat.hostProcessing.maxMs,
                 hasRtt ? std::to_string(rtt) : std::string("n/a"),
                 hasRtt ? std::to_string(rttVariance) : std::string("n/a"),
