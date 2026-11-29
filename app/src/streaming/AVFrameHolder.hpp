@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Singleton.hpp"
+#include <cstdint>
 #include <functional>
 #include "Settings.hpp"
 #include <mutex>
@@ -21,6 +22,8 @@ public:
     AVFrame* acquireWriteFrame();
     void recycleWriteFrame(AVFrame*& frame);
     void setTransferOwnership(bool enabled);
+    // Receive time (LiGetMicroseconds clock) of the next frame that gets pushed.
+    void setNextFrameReceiveTime(uint64_t receiveTimeUs);
 
     [[nodiscard]] size_t size() const;
     [[nodiscard]] size_t getFakeFrameUsage() const;
@@ -34,6 +37,8 @@ private:
     bool pushTransferredLocked(AVFrame* item);
     size_t limit = 0;
     std::queue<AVFrame*> queue;
+    std::queue<uint64_t> receiveTimes; // parallel to queue
+    uint64_t nextReceiveTimeUs = 0;
     std::queue<AVFrame*> freeQueue;
     AVFrame* bufferFrame = nullptr;
     bool transferOwnership = false;
@@ -66,6 +71,10 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
 
     void recycleWriteFrame(AVFrame*& frame) {
         m_frame_queue.recycleWriteFrame(frame);
+    }
+
+    void setNextFrameReceiveTime(uint64_t receiveTimeUs) {
+        m_frame_queue.setNextFrameReceiveTime(receiveTimeUs);
     }
 
     void prepare(bool transferOwnership = false) {

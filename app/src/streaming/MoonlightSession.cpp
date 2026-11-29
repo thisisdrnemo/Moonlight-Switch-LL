@@ -1,5 +1,9 @@
 #include "MoonlightSession.hpp"
 #include "AVFrameHolder.hpp"
+#include "LatencyStats.hpp"
+#if defined(__SWITCH__) && defined(BOREALIS_USE_DEKO3D)
+#include <borealis/platforms/switch/switch_video.hpp>
+#endif
 #include "GameStreamClient.hpp"
 #include "InputManager.hpp"
 #include "Settings.hpp"
@@ -396,6 +400,22 @@ void MoonlightSession::restart() {
 
 void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
     if (m_video_decoder && m_video_renderer) {
+        // Latency diagnostics: how often we draw, and how long this frame's
+        // swapchain image acquire blocked (a long wait means finished frames
+        // are already queued ahead of the display).
+        static uint64_t lastDrawUs = 0;
+        const uint64_t drawUs = LiGetMicroseconds();
+        if (lastDrawUs != 0 && drawUs > lastDrawUs && drawUs - lastDrawUs < 250000) {
+            LatencyStats::instance().add(LatencyStats::DrawInterval,
+                                         (double)(drawUs - lastDrawUs) / 1000.0, drawUs);
+        }
+        lastDrawUs = drawUs;
+#if defined(__SWITCH__) && defined(BOREALIS_USE_DEKO3D)
+        LatencyStats::instance().add(
+            LatencyStats::ImageWait,
+            (double)brls::SwitchVideoContext::presentStats.lastAcquireWaitUs / 1000.0, drawUs);
+#endif
+
         AVFrameHolder::instance().get(
             [this, vg, width, height](AVFrame* frame) {
                 m_video_renderer->draw(vg, width, height, frame, m_video_format);

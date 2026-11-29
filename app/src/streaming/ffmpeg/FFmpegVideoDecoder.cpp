@@ -1,5 +1,6 @@
 #include "FFmpegVideoDecoder.hpp"
 #include "AVFrameHolder.hpp"
+#include "LatencyStats.hpp"
 #include "FFmpegVideoDecoderPlatformHelpers.hpp"
 #include "Settings.hpp"
 #include "borealis.hpp"
@@ -246,6 +247,7 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
     m_use_zero_copy_holder = ffmpeg::decoder::useD3D11ZeroCopyHolder(m_d3d11);
 #endif
     AVFrameHolder::instance().prepare(m_use_zero_copy_holder);
+    LatencyStats::instance().reset();
 
     // One extra frame for decoding processing
     if (!m_use_zero_copy_holder) {
@@ -383,6 +385,15 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
         m_frames_in++;
 
         uint64_t before_decode = LiGetMillis();
+
+        // Latency diagnostics: remember when this frame started arriving, and
+        // record the host's capture + encode time when it reports one.
+        AVFrameHolder::instance().setNextFrameReceiveTime(decode_unit->receiveTimeUs);
+        if (decode_unit->frameHostProcessingLatency != 0) {
+            LatencyStats::instance().add(LatencyStats::HostProcessing,
+                                         decode_unit->frameHostProcessingLatency / 10.0,
+                                         LiGetMicroseconds());
+        }
 
         if (length > DECODER_BUFFER_SIZE) {
             brls::Logger::error("FFmpeg: Big buffer to decode...");

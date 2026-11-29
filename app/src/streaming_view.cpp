@@ -11,6 +11,10 @@
 
 #include "streaming_view.hpp"
 #include "AVFrameHolder.hpp"
+#include "LatencyStats.hpp"
+#if defined(__SWITCH__) && defined(BOREALIS_USE_DEKO3D)
+#include <borealis/platforms/switch/switch_video.hpp>
+#endif
 #include "InputManager.hpp"
 #include "click_gesture_recognizer.hpp"
 #include "helper.hpp"
@@ -349,6 +353,34 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
                                   AVFrameHolder::instance().getFakeFrameStat(),
                                   AVFrameHolder::instance().getFrameDropStat(),
                                   AVFrameHolder::instance().getFrameQueueSize());
+
+        // Latency lab: where the time goes, averaged over the last second.
+        {
+            const LatencySnapshot lat = LatencyStats::instance().snapshot(LiGetMicroseconds());
+            uint32_t rtt = 0, rttVariance = 0;
+            const bool hasRtt = LiGetEstimatedRttInfo(&rtt, &rttVariance);
+            int swapchainImages = 0;
+#if defined(__SWITCH__) && defined(BOREALIS_USE_DEKO3D)
+            swapchainImages = (int)brls::FRAMEBUFFERS_COUNT;
+#endif
+            statistics += fmt::format(
+                "\n--- Latency lab (avg | max, last second) ---\n"
+                "Swapchain images: {}\n"
+                "Host processing (PC): {:.1f} | {:.1f} ms\n"
+                "Network round trip: {} ms (variance {})\n"
+                "Receive -> draw (Switch): {:.1f} | {:.1f} ms\n"
+                "Draw interval: {:.1f} | {:.1f} ms\n"
+                "Swapchain image wait: {:.1f} | {:.1f} ms\n"
+                "Draws without new frame: {}",
+                swapchainImages,
+                lat.hostProcessing.avgMs, lat.hostProcessing.maxMs,
+                hasRtt ? std::to_string(rtt) : std::string("n/a"),
+                hasRtt ? std::to_string(rttVariance) : std::string("n/a"),
+                lat.receiveToDraw.avgMs, lat.receiveToDraw.maxMs,
+                lat.drawInterval.avgMs, lat.drawInterval.maxMs,
+                lat.imageWait.avgMs, lat.imageWait.maxMs,
+                lat.repeatedDraws);
+        }
 
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
         nvgFontSize(vg, 20);

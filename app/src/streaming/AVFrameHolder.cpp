@@ -6,6 +6,8 @@
 //
 
 #include "AVFrameHolder.hpp"
+#include "LatencyStats.hpp"
+#include <Limelight.h>
 
 namespace {
 
@@ -57,10 +59,12 @@ bool AVFrameQueue::push(AVFrame* item) {
     }
 
     queue.push(queuedFrame);
+    receiveTimes.push(nextReceiveTimeUs);
 
     if (queue.size() > limit) {
         AVFrame* droppedFrame = queue.front();
         queue.pop();
+        receiveTimes.pop();
         recycleFrame(freeQueue, droppedFrame);
         framesDroppedStat ++;
     }
@@ -85,12 +89,21 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
 
         AVFrame* item = queue.front();
         queue.pop();
+        const uint64_t receiveTimeUs = receiveTimes.front();
+        receiveTimes.pop();
         bufferFrame = item;
         if (consumed) {
             *consumed = true;
         }
+
+        const uint64_t nowUs = LiGetMicroseconds();
+        if (receiveTimeUs != 0 && nowUs > receiveTimeUs) {
+            LatencyStats::instance().add(LatencyStats::ReceiveToDraw,
+                                         (double)(nowUs - receiveTimeUs) / 1000.0, nowUs);
+        }
     } else {
         fakeFrameUsedStat ++;
+        LatencyStats::instance().addRepeatedDraw(LiGetMicroseconds());
     }
 
     return bufferFrame;
@@ -104,6 +117,11 @@ AVFrame* AVFrameQueue::acquireWriteFrame() {
 void AVFrameQueue::recycleWriteFrame(AVFrame*& frame) {
     std::lock_guard<std::mutex> lock(m_mutex);
     recycleFrame(freeQueue, frame);
+}
+
+void AVFrameQueue::setNextFrameReceiveTime(uint64_t receiveTimeUs) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    nextReceiveTimeUs = receiveTimeUs;
 }
 
 void AVFrameQueue::setTransferOwnership(bool enabled) {
@@ -145,10 +163,12 @@ bool AVFrameQueue::pushTransferredLocked(AVFrame* item) {
     }
 
     queue.push(item);
+    receiveTimes.push(nextReceiveTimeUs);
 
     if (queue.size() > limit) {
         AVFrame* droppedFrame = queue.front();
         queue.pop();
+        receiveTimes.pop();
         recycleFrame(freeQueue, droppedFrame);
         framesDroppedStat++;
     }
@@ -169,4 +189,6 @@ void AVFrameQueue::cleanup() {
     freeFrameQueue(freeQueue);
     queue = {};
     freeQueue = {};
+    receiveTimes = {};
+    nextReceiveTimeUs = 0;
 }
