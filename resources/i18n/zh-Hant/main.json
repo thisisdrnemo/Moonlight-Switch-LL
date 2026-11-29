@@ -6,6 +6,7 @@
         "link_patreon": "Patreon頁面",
         "links": "連結",
         "thanks": "特別感謝",
+        "thanks_ll": " Dr. NEMO for the low latency mode and stats overlay styles (this LL fork)",
         "thanks_1": " Rock88和他的Moonlight-NX，很多程式碼在這個應用程式中被重用",
         "thanks_2": " Natinusala，創造了Borealis",
         "thanks_3": " Moonlight團隊，沒有他們本軟體不可能出現",
@@ -13,7 +14,7 @@
         "thanks_5": " 參與應用程式開發的每個人",
         "thanks_6": " 你，感謝使用我的自製軟體！",
         "title": "關於",
-        "version": "Moonlight-Switch v{} by XITRIX"
+        "version": "Moonlight-Switch-LL v{} by XITRIX, low latency mod by Dr. NEMO"
     },
     "add_host": {
         "connect": "連接",

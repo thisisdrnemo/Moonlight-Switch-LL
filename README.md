@@ -1,4 +1,13 @@
-# Moonlight-Switch
+# Moonlight-Switch-LL
+
+**This is a fork of [Moonlight-Switch](https://github.com/XITRIX/Moonlight-Switch) by XITRIX with a low latency mode, by Dr. NEMO.**
+
+* **Low latency mode** (Settings > Latency, or the in-game menu): turns V-Sync off while streaming and caps drawing at 90, 120 or 144 per second. On a Switch Lite it removed about two frames (roughly 33 ms) of delay compared with a Steam Deck on the same PC.
+* **Stats overlay styles**: off, compact, latency or full, with battery level, chip temperature and an optional dark background.
+
+Details, measurements and test setup: [docs/LATENCY_LAB.md](docs/LATENCY_LAB.md). All credit for Moonlight-Switch itself goes to XITRIX and its contributors; the original README follows.
+
+---
 
 Moonlight-Switch is a port of [Moonlight Game Streaming Project](https://github.com/moonlight-stream "Moonlight Game Streaming Project") for Nintendo Switch.
 

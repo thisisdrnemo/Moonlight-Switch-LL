@@ -1,11 +1,13 @@
-# Latency lab
+# Latency lab (Moonlight-Switch-LL)
 
 ## Summary
 
 Streaming to a Switch Lite had a noticeable delay compared with a Steam Deck
 on the same PC and host. Measured against the PC monitor with a
-high-resolution timer, the Switch Lite was **34 ms** behind while the Steam
-Deck was at 0 ms. The overlay measurements in this branch traced it to images
+high-resolution timer, the Switch Lite was about **34 ms** behind while the
+Steam Deck was at 0 ms. Every screen involved refreshes at 60 Hz, so a
+single photo can only show multiples of about 16.7 ms: 34 ms means roughly
+**two frames**, and the true average lies somewhere around that. The overlay measurements in this branch traced it to images
 queueing in front of the display while V-Sync is on. The new **low latency
 mode** turns V-Sync off while streaming and caps drawing (90, 120 or 144 per
 second). With it, the measured delay dropped to roughly nothing, and games

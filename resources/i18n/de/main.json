@@ -6,6 +6,7 @@
         "link_patreon": "Patreon",
         "links": "Links",
         "thanks": "Besonderen Dank an",
+        "thanks_ll": " Dr. NEMO für den Low-Latency-Modus und die Statistik-Stile (dieser LL-Fork)",
         "thanks_1": " Rock88 und sein Moonlight-NX Projekt, viel Code wurde in dieser App wiederverwendet",
         "thanks_2": " Natinusala für die Entwicklung von Borealis",
         "thanks_3": " Das Moonlight Team, ohne sie wäre Moonlight-Switch nicht möglich gewesen",
@@ -13,7 +14,7 @@
         "thanks_5": " Alle an der Entwicklung Beteiligten",
         "thanks_6": " Dich, dafür dass du meine App nutzst!",
         "title": "Über",
-        "version": "Moonlight-Switch v{} von XITRIX"
+        "version": "Moonlight-Switch-LL v{} von XITRIX, Low-Latency-Mod von Dr. NEMO"
     },
     "add_host": {
         "connect": "Verbinden",

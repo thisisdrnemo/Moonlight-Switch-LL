@@ -6,6 +6,7 @@
         "link_patreon": "Patreon Page",
         "links": "Links",
         "thanks": "Special Thanks",
+        "thanks_ll": " Dr. NEMO for the low latency mode and stats overlay styles (this LL fork)",
         "thanks_1": " Rock88 and his Moonlight-NX, lots of code was reused in this app",
         "thanks_2": " Natinusala for creating Borealis",
         "thanks_3": " Moonlight team, it could not be possible without them",
@@ -13,7 +14,7 @@
         "thanks_5": " Everyone involved into app development",
         "thanks_6": " You, for using my homebrew!",
         "title": "About",
-        "version": "Moonlight-Switch v{} by XITRIX"
+        "version": "Moonlight-Switch-LL v{} by XITRIX, low latency mod by Dr. NEMO"
     },
     "add_host": {
         "connect": "Connect",
