@@ -1,11 +1,12 @@
 name: Release Moonlight-Switch-LL
 
-# Builds the Switch version and publishes a GitHub release when a tag like
-# v1.5.0-LL1 is pushed. Release notes come from .github/release-notes.md.
+# Builds the Switch version and publishes a GitHub release when a branch named
+# "release-<version>" is pushed, e.g. release-v1.5.0-LL1. The release tag is
+# the part after "release-". Release notes come from .github/release-notes.md.
 
 on:
   push:
-    tags: [ 'v*-LL*' ]
+    branches: [ 'release-**' ]
 
 permissions:
   contents: write
@@ -44,10 +45,17 @@ jobs:
           cp build/switch/Moonlight.nro dist/Moonlight-Switch-LL.nro
           cp build/switch/Moonlight.elf dist/Moonlight-Switch-LL-debug.elf
 
+      - name: Work out the version
+        id: version
+        shell: bash
+        run: echo "tag=${GITHUB_REF_NAME#release-}" >> "$GITHUB_OUTPUT"
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          name: Moonlight-Switch-LL ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Moonlight-Switch-LL ${{ steps.version.outputs.tag }}
           body_path: .github/release-notes.md
           files: |
             dist/Moonlight-Switch-LL.nro
