@@ -65,3 +65,10 @@ jobs:
           name: Moonlight-Switch-${{ matrix.variant }}
           path: build/switch/Moonlight-Switch-${{ matrix.variant }}.nro
           if-no-files-found: error
+
+      - name: Upload debug symbols (for reading crash reports)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Debug-${{ matrix.variant }}.elf
+          path: build/switch/Moonlight.elf
+          if-no-files-found: error
