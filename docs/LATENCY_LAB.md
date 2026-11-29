@@ -1,0 +1,83 @@
+# Latency lab
+
+Goal: find out why streaming to a Switch Lite feels about 60 ms behind the PC
+monitor, while a Steam Deck with the same PC and Apollo feels much faster, and
+remove as much of that delay as possible on the Switch side.
+
+This branch starts from the **v1.5.0** release, so every difference we measure
+comes from our own changes.
+
+## What happens to a frame on the Switch (v1.5.0)
+
+1. **Network.** Moonlight receives the packets of a frame. The overlay's
+   "Average receive time" is the time from the first to the last packet of a
+   frame (reassembly), not the network delay itself.
+2. **Decode.** FFmpeg with the Tegra hardware decoder, one frame in, one frame
+   out (single threaded, low delay). About 2 ms.
+3. **Frame queue** (`AVFrameHolder`). A simple first-in first-out queue holding
+   up to `frames_queue_size` frames (default 3). Each UI draw takes the oldest
+   one. If frames ever pile up, they stay piled up until the queue overflows,
+   so a size of 1 is the low-latency choice.
+4. **UI draw.** The borealis main loop draws the streaming view once per loop.
+   The video frame is picked at the start of the draw. Controller input is also
+   read and sent once per loop, after the video is drawn.
+5. **Swapchain** (borealis `SwitchVideoContext`). deko3d with **3 swapchain
+   images** and V-Sync (swap interval 1). Nothing else slows the loop down, so
+   it runs ahead of the display until all images are in use. Each finished
+   image can then wait up to 2 refreshes (about 33 ms at 60 Hz) before it is
+   shown.
+6. **Screen.** The Switch Lite LCD scans out the image.
+
+Main suspect: step 5. Secondary: step 4 (a frame can wait up to one refresh to
+be picked, and input is only sent once per refresh).
+
+## What this branch adds
+
+* **Build option `SWITCH_FRAMEBUFFERS`** (2 or 3). Passed to borealis as
+  `BRLS_SWITCH_FRAMEBUFFERS_COUNT`. Needs the borealis fork at
+  `thisisdrnemo/borealis`, branch `latency-lab`.
+* **"Latency lab" section in the stats overlay**, averaged over the last second:
+  * *Swapchain images*: 2 or 3, so you can see which build is running.
+  * *Host processing (PC)*: capture + encode time reported by Apollo.
+  * *Network round trip*: Moonlight's estimate of the round trip time.
+  * *Receive -> draw (Switch)*: from the first packet of a frame arriving to
+    that frame being picked for drawing (reassembly + decode + queue + waiting
+    for the next draw).
+  * *Draw interval*: time between UI draws. Should be about 16.7 ms.
+  * *Swapchain image wait*: how long the CPU was blocked waiting for a free
+    swapchain image. A long wait means finished images are already queued in
+    front of the display.
+  * *Draws without new frame*: draws that showed the previous frame again
+    (stutter indicator).
+* **GitHub Actions workflow "Latency lab (Switch)"** that builds both variants
+  from the same code: `Moonlight-Switch-3fb.nro` (normal) and
+  `Moonlight-Switch-2fb.nro` (double buffering).
+
+## Test protocol
+
+Same setup for every run: same game or desktop, 720p, 60 fps, same bitrate,
+`frames_queue_size` = 1, Moonlight started with full RAM (hold R on a game).
+
+1. Copy both `.nro` files to the SD card in separate folders.
+2. For each build:
+   * Start a stream and open the stats overlay. Note the latency lab numbers.
+   * Slow-motion test: millisecond stopwatch on the PC, film the PC monitor
+     and the Switch together, read 5 or more frames, average the difference.
+3. Do the same slow-motion test once with the Steam Deck as a reference.
+
+| Build | Slow-motion delay vs monitor | Receive -> draw | Image wait | Draws without new frame |
+|---|---|---|---|---|
+| 3 images (normal) | | | | |
+| 2 images | | | | |
+| Steam Deck | | n/a | n/a | n/a |
+
+Expected if the swapchain is the culprit: the 2-image build is about 15 to
+17 ms faster in the slow-motion test, receive -> draw stays the same, and
+draws without new frame stay low.
+
+## Ideas for later (not implemented yet)
+
+* Pick the video frame as late as possible before the next refresh, instead
+  of at the start of the loop.
+* Read and send controller input more often than once per draw.
+* Show the video through a separate display layer instead of the UI canvas.
