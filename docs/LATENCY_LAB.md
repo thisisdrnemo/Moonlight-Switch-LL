@@ -49,9 +49,8 @@ be picked, and input is only sent once per refresh).
     front of the display.
   * *Draws without new frame*: draws that showed the previous frame again
     (stutter indicator).
-* **GitHub Actions workflow "Latency lab (Switch)"** that builds both variants
-  from the same code: `Moonlight-Switch-3fb.nro` (normal) and
-  `Moonlight-Switch-2fb.nro` (double buffering).
+* **GitHub Actions workflow "Latency lab (Switch)"** that builds test variants
+  from the same code (see the experiments below).
 
 ## Test protocol
 
@@ -74,6 +73,26 @@ Same setup for every run: same game or desktop, 720p, 60 fps, same bitrate,
 Expected if the swapchain is the culprit: the 2-image build is about 15 to
 17 ms faster in the slow-motion test, receive -> draw stays the same, and
 draws without new frame stay low.
+
+## Results so far
+
+* Slow-motion test against the PC monitor: Steam Deck 0 ms, Switch about
+  60 ms. The PC side and Wi-Fi are fine; the extra delay is on the Switch.
+* Overlay (3 and 2 images alike): network round trip about 1 ms, receive ->
+  draw 10 to 13 ms, draw interval 16.7 ms, swapchain image wait about 14.4 ms.
+* 2 swapchain images instead of 3: **no measurable difference** (both 60 ms).
+  The app's own swapchain is not where the delay comes from.
+
+## Experiment 2: V-Sync off while streaming
+
+Build option `SWITCH_STREAM_SWAP_INTERVAL=0` sets the swap interval to 0 while
+a stream is open (menus keep V-Sync). Moonlight then hands images to the system
+as fast as it can, so the system should always show the newest one. Possible
+side effects: tearing, higher CPU/GPU load and battery use.
+
+The workflow now builds two variants with their own names in the homebrew menu:
+**Moonlight base** (normal) and **Moonlight nosync** (V-Sync off). The overlay
+line "Swapchain images | swap interval" shows which one is running.
 
 ## Ideas for later (not implemented yet)
 

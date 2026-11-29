@@ -1,9 +1,11 @@
 name: Latency lab (Switch)
 
-# Builds two otherwise identical Moonlight-Switch versions for A/B testing:
-# one with triple buffering (the normal 3 swapchain images) and one with
-# double buffering (2 images). Run it from the Actions tab, or push to a
-# branch whose name starts with "latency-".
+# Builds otherwise identical Moonlight-Switch versions for A/B testing.
+# Each variant gets its own name in the homebrew menu. Run it from the
+# Actions tab, or push to a branch whose name starts with "latency-".
+#
+#   base    normal behaviour (3 swapchain images, V-Sync on)
+#   nosync  V-Sync off while streaming (menus stay synced)
 
 on:
   workflow_dispatch:
@@ -15,13 +17,19 @@ permissions:
 
 jobs:
   build:
-    name: Switch (${{ matrix.framebuffers }} swapchain images)
+    name: Switch (${{ matrix.variant }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        framebuffers: [ 3, 2 ]
+        include:
+          - variant: base
+            title: Moonlight base
+            options: ""
+          - variant: nosync
+            title: Moonlight nosync
+            options: -DSWITCH_STREAM_SWAP_INTERVAL=0
 
     container:
       image: docker://devkitpro/devkita64:latest
@@ -40,20 +48,20 @@ jobs:
 
       - name: Run cmake
         continue-on-error: true
-        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON -DSWITCH_FRAMEBUFFERS=${{ matrix.framebuffers }}
+        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON "-DSWITCH_APP_TITLE=${{ matrix.title }}" ${{ matrix.options }}
 
       - name: Dirty second cmake run
-        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON -DSWITCH_FRAMEBUFFERS=${{ matrix.framebuffers }}
+        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON "-DSWITCH_APP_TITLE=${{ matrix.title }}" ${{ matrix.options }}
 
       - name: Run build
         run: make -C build/switch Moonlight.nro -j8
 
       - name: Rename artifact
-        run: mv build/switch/Moonlight.nro build/switch/Moonlight-Switch-${{ matrix.framebuffers }}fb.nro
+        run: mv build/switch/Moonlight.nro build/switch/Moonlight-Switch-${{ matrix.variant }}.nro
 
       - name: Upload nro
         uses: actions/upload-artifact@v4
         with:
-          name: Moonlight-Switch-${{ matrix.framebuffers }}fb
-          path: build/switch/Moonlight-Switch-${{ matrix.framebuffers }}fb.nro
+          name: Moonlight-Switch-${{ matrix.variant }}
+          path: build/switch/Moonlight-Switch-${{ matrix.variant }}.nro
           if-no-files-found: error

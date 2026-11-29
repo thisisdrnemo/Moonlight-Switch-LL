@@ -71,6 +71,10 @@ void overrideButtonsIfNeeded(bool value) {
 
 StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host), app(app) {
     Application::getPlatform()->disableScreenDimming(true);
+#ifdef LATENCY_LAB_STREAM_SWAP_INTERVAL
+    // Latency lab: change V-Sync only while streaming; restored in the destructor.
+    Application::setSwapInterval(LATENCY_LAB_STREAM_SWAP_INTERVAL);
+#endif
 
     setFocusable(true);
     setHideHighlight(true);
@@ -365,14 +369,14 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
 #endif
             statistics += fmt::format(
                 "\n--- Latency lab (avg | max, last second) ---\n"
-                "Swapchain images: {}\n"
+                "Swapchain images: {} | swap interval: {}\n"
                 "Host processing (PC): {:.1f} | {:.1f} ms\n"
                 "Network round trip: {} ms (variance {})\n"
                 "Receive -> draw (Switch): {:.1f} | {:.1f} ms\n"
                 "Draw interval: {:.1f} | {:.1f} ms\n"
                 "Swapchain image wait: {:.1f} | {:.1f} ms\n"
                 "Draws without new frame: {}",
-                swapchainImages,
+                swapchainImages, brls::VideoContext::swapInterval,
                 lat.hostProcessing.avgMs, lat.hostProcessing.maxMs,
                 hasRtt ? std::to_string(rtt) : std::string("n/a"),
                 hasRtt ? std::to_string(rttVariance) : std::string("n/a"),
@@ -581,6 +585,9 @@ void StreamingView::onLayout() {
 StreamingView::~StreamingView() {
 #ifdef PLATFORM_TVOS
     updatePreferredDisplayMode(false);
+#endif
+#ifdef LATENCY_LAB_STREAM_SWAP_INTERVAL
+    Application::setSwapInterval(1);
 #endif
     
     Application::getPlatform()->disableScreenDimming(false);

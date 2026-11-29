@@ -150,6 +150,17 @@ if (SWITCH_FRAMEBUFFERS)
     add_definitions(-DBRLS_SWITCH_FRAMEBUFFERS_COUNT=${SWITCH_FRAMEBUFFERS})
 endif ()
 
+# Latency experiments: swap interval used while a stream is running
+# (empty = normal V-Sync, 0 = V-Sync off during streaming; menus stay synced).
+set(SWITCH_STREAM_SWAP_INTERVAL "" CACHE STRING "Swap interval during streaming (0 = V-Sync off)")
+if (NOT SWITCH_STREAM_SWAP_INTERVAL STREQUAL "")
+    message(STATUS "Swap interval during streaming: ${SWITCH_STREAM_SWAP_INTERVAL}")
+    add_definitions(-DLATENCY_LAB_STREAM_SWAP_INTERVAL=${SWITCH_STREAM_SWAP_INTERVAL})
+endif ()
+
+# Name shown in the homebrew menu, so test builds can be told apart.
+set(SWITCH_APP_TITLE "Moonlight" CACHE STRING "App title shown in the Switch homebrew menu")
+
 add_subdirectory(extern)
 
 # setting src and include
@@ -295,7 +306,7 @@ elseif (PLATFORM_SWITCH)
         gen_dksh("${PROJECT_RESOURCES}/shaders")
     endif ()
     add_custom_target(${PROJECT_NAME}.nro DEPENDS ${PROJECT_NAME}
-        COMMAND ${NX_NACPTOOL_EXE} --create "${PROJECT_NAME}" "${PROJECT_AUTHOR}" "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}" ${PROJECT_NAME}.nacp --titleid=${PROJECT_TITLEID}
+        COMMAND ${NX_NACPTOOL_EXE} --create "${SWITCH_APP_TITLE}" "${PROJECT_AUTHOR}" "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}" ${PROJECT_NAME}.nacp --titleid=${PROJECT_TITLEID}
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/resources
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_RESOURCES} ${CMAKE_BINARY_DIR}/resources
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/resources/font
