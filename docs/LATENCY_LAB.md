@@ -36,7 +36,7 @@ Tested on a Switch Lite overclocked with sys-clk, system version 22.5, Atmosphè
 
 ## Notes from the investigation
 
-Goal: find out why streaming to a Switch Lite feels about 60 ms behind the PC
+Goal: find out why streaming to a Switch Lite feels noticeably behind the PC
 monitor, while a Steam Deck with the same PC and Apollo feels much faster, and
 remove as much of that delay as possible on the Switch side.
 
@@ -114,9 +114,17 @@ draws without new frame stay low.
 
 * Slow-motion test against the PC monitor: Steam Deck 0 ms, Switch about
   60 ms. The PC side and Wi-Fi are fine; the extra delay is on the Switch.
+* **Measurement note:** these first photos used an online stopwatch that
+  updated more slowly than 60 times per second, which exaggerated the
+  difference (about 60 ms). Repeating the test with a proper high-resolution
+  timer that updates every frame gave **about 34 ms** (roughly two frames at
+  60 Hz). The relative comparisons below (2 vs 3 images) used the first
+  stopwatch, so they compare like with like, but the absolute numbers are too
+  high.
 * Overlay (3 and 2 images alike): network round trip about 1 ms, receive ->
   draw 10 to 13 ms, draw interval 16.7 ms, swapchain image wait about 14.4 ms.
-* 2 swapchain images instead of 3: **no measurable difference** (both 60 ms).
+* 2 swapchain images instead of 3: **no measurable difference** (both about
+  60 ms with the slow stopwatch).
   The app's own swapchain is not where the delay comes from.
 
 ## Experiment 2: V-Sync off while streaming
