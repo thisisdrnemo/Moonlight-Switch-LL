@@ -296,6 +296,25 @@ void Settings::load() {
                 m_play_audio = json_typeof(play_audio) == JSON_TRUE;
             }
             
+            if (json_t* value = json_object_get(settings, "low_latency_mode")) {
+                m_low_latency_mode = json_typeof(value) == JSON_TRUE;
+            }
+            if (json_t* value = json_object_get(settings, "low_latency_fps_cap")) {
+                if (json_typeof(value) == JSON_INTEGER) {
+                    int cap = (int)json_integer_value(value);
+                    m_low_latency_fps_cap = (cap == 90 || cap == 120 || cap == 144) ? cap : 120;
+                }
+            }
+            if (json_t* value = json_object_get(settings, "stats_overlay_mode")) {
+                if (json_typeof(value) == JSON_INTEGER) {
+                    int mode = (int)json_integer_value(value);
+                    m_stats_overlay_mode = (mode >= 0 && mode <= 3) ? mode : 0;
+                }
+            }
+            if (json_t* value = json_object_get(settings, "stats_overlay_background")) {
+                m_stats_overlay_background = json_typeof(value) == JSON_TRUE;
+            }
+
             if (json_t* write_log = json_object_get(settings, "write_log")) {
                 m_write_log = json_typeof(write_log) == JSON_TRUE;
             }
@@ -515,6 +534,10 @@ void Settings::save() {
             json_object_set_new(settings, "sops", m_sops ? json_true() : json_false());
             json_object_set_new(settings, "play_audio", m_play_audio ? json_true() : json_false());
             json_object_set_new(settings, "write_log", m_write_log ? json_true() : json_false());
+            json_object_set_new(settings, "low_latency_mode", m_low_latency_mode ? json_true() : json_false());
+            json_object_set_new(settings, "low_latency_fps_cap", json_integer(m_low_latency_fps_cap));
+            json_object_set_new(settings, "stats_overlay_mode", json_integer(m_stats_overlay_mode));
+            json_object_set_new(settings, "stats_overlay_background", m_stats_overlay_background ? json_true() : json_false());
             json_object_set_new(settings, "swap_ui_keys", m_swap_ui_keys ? json_true() : json_false());
             json_object_set_new(settings, "swap_joycon_stick_to_dpad", m_swap_joycon_stick_to_dpad ? json_true() : json_false());
             json_object_set_new(settings, "touchscreen_mouse_mode", m_touchscreen_mouse_mode ? json_true() : json_false());

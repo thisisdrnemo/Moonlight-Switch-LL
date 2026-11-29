@@ -64,6 +64,9 @@ class OptionsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, swapStickToDpad, "swap_stick_to_dpad");
     BRLS_BIND(brls::Header, mouseHeader, "mouse_speed_header");
     BRLS_BIND(brls::Slider, mouseSlider, "mouse_speed_slider");
-    BRLS_BIND(brls::BooleanCell, debugButton, "debug");
+    BRLS_BIND(brls::SelectorCell, statsOverlayMode, "stats_overlay_mode");
+    BRLS_BIND(brls::BooleanCell, statsOverlayBackground, "stats_overlay_background");
+    BRLS_BIND(brls::BooleanCell, lowLatencyMode, "low_latency_mode");
+    BRLS_BIND(brls::SelectorCell, lowLatencyFpsCap, "low_latency_fps_cap");
     BRLS_BIND(brls::BooleanCell, onscreenLogButton, "onscreen_log");
 };

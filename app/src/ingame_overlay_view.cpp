@@ -220,9 +220,36 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
                                 brls::Application::enableDebuggingView(value);
                             });
 
-    debugButton->init(
-        "streaming/debug_info"_i18n, streamView->draw_stats,
-        [streamView](bool value) { streamView->draw_stats = value; });
+    statsOverlayMode->init(
+        "settings/stats_overlay_mode"_i18n,
+        {"hints/off"_i18n, "settings/stats_overlay_compact"_i18n,
+         "settings/stats_overlay_latency"_i18n, "settings/stats_overlay_full"_i18n},
+        Settings::instance().stats_overlay_mode(),
+        [](int selected) { Settings::instance().set_stats_overlay_mode(selected); });
+
+    statsOverlayBackground->init(
+        "settings/stats_overlay_background"_i18n, Settings::instance().stats_overlay_background(),
+        [](bool value) { Settings::instance().set_stats_overlay_background(value); });
+
+    lowLatencyMode->init(
+        "settings/low_latency_mode"_i18n, Settings::instance().low_latency_mode(),
+        [streamView](bool value) {
+            Settings::instance().set_low_latency_mode(value);
+            streamView->applyLatencyMode();
+        });
+
+    {
+        static const int caps[] = {90, 120, 144};
+        int selectedCap = 1;
+        for (int i = 0; i < 3; i++)
+            if (caps[i] == Settings::instance().low_latency_fps_cap()) selectedCap = i;
+        lowLatencyFpsCap->init(
+            "settings/low_latency_fps_cap"_i18n, {"90", "120", "144"}, selectedCap,
+            [streamView](int selected) {
+                Settings::instance().set_low_latency_fps_cap(caps[selected]);
+                streamView->applyLatencyMode();
+            });
+    }
 }
 
 OptionsTab::~OptionsTab() { Settings::instance().save(); }

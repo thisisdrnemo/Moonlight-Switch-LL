@@ -159,6 +159,17 @@ class Settings : public Singleton<Settings> {
     void set_play_audio(bool play_audio) { m_play_audio = play_audio; }
     [[nodiscard]] bool play_audio() const { return m_play_audio; }
 
+    // Low latency mode: V-Sync off while streaming, draws capped at fps_cap.
+    void set_low_latency_mode(bool value) { m_low_latency_mode = value; }
+    [[nodiscard]] bool low_latency_mode() const { return m_low_latency_mode; }
+    void set_low_latency_fps_cap(int value) { m_low_latency_fps_cap = value; }
+    [[nodiscard]] int low_latency_fps_cap() const { return m_low_latency_fps_cap; }
+    // Stats overlay: 0 off, 1 compact, 2 latency, 3 full
+    void set_stats_overlay_mode(int value) { m_stats_overlay_mode = value; }
+    [[nodiscard]] int stats_overlay_mode() const { return m_stats_overlay_mode; }
+    void set_stats_overlay_background(bool value) { m_stats_overlay_background = value; }
+    [[nodiscard]] bool stats_overlay_background() const { return m_stats_overlay_background; }
+
     void set_write_log(bool write_log) { m_write_log = write_log; }
     [[nodiscard]] bool write_log() const { return m_write_log; }
 
@@ -256,6 +267,10 @@ class Settings : public Singleton<Settings> {
     bool m_sops = false;
     bool m_play_audio = false;
     bool m_write_log = false;
+    bool m_low_latency_mode = false;
+    int m_low_latency_fps_cap = 120;
+    int m_stats_overlay_mode = 0;
+    bool m_stats_overlay_background = false;
     bool m_swap_ui_keys = false;
     bool m_swap_joycon_stick_to_dpad = false;
     bool m_touchscreen_mouse_mode = false;

@@ -44,6 +44,22 @@
                 id="use_hw_decoding"/>
 
             <brls:Header
+                title="@i18n/settings/latency"
+                paddingTop="60"/>
+
+            <brls:BooleanCell
+                id="low_latency_mode"/>
+
+            <brls:SelectorCell
+                id="low_latency_fps_cap"/>
+
+            <brls:SelectorCell
+                id="stats_overlay_mode"/>
+
+            <brls:BooleanCell
+                id="stats_overlay_background"/>
+
+            <brls:Header
                 id="header"
                 title="@i18n/settings/video_bitrate"
                 subtitle="10.0 Mbps"

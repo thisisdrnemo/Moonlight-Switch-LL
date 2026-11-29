@@ -21,6 +21,10 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, requestHdr, "request_hdr");
     BRLS_BIND(brls::SelectorCell, decoder, "decoder");
     BRLS_BIND(brls::BooleanCell, hwDecoding, "use_hw_decoding");
+    BRLS_BIND(brls::BooleanCell, lowLatencyMode, "low_latency_mode");
+    BRLS_BIND(brls::SelectorCell, lowLatencyFpsCap, "low_latency_fps_cap");
+    BRLS_BIND(brls::SelectorCell, statsOverlayMode, "stats_overlay_mode");
+    BRLS_BIND(brls::BooleanCell, statsOverlayBackground, "stats_overlay_background");
     BRLS_BIND(brls::Header, header, "header");
     BRLS_BIND(brls::Slider, slider, "slider");
     BRLS_BIND(brls::SelectorCell, audioBackend, "audio_backend");

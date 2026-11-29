@@ -1,12 +1,8 @@
 name: Latency lab (Switch)
 
-# Builds otherwise identical Moonlight-Switch versions for A/B testing.
-# Each variant gets its own name in the homebrew menu. Run it from the
-# Actions tab, or push to a branch whose name starts with "latency-".
-#
-#   base    normal behaviour (3 swapchain images, V-Sync on)
-#   nosync120  V-Sync off while streaming, capped at 120 draws per second
-#              (uncapped V-Sync off crashed with a GPU queue error)
+# Builds Moonlight-Switch with the low latency mode and stats overlay styles.
+# Run it from the Actions tab, or push to a branch whose name starts with
+# "latency-". Add more entries to the matrix to build A/B test variants.
 
 on:
   workflow_dispatch:
@@ -25,12 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - variant: base
-            title: Moonlight base
+          - variant: nemo
+            title: Moonlight (Nemo)
             options: ""
-          - variant: nosync120
-            title: Moonlight nosync120
-            options: -DSWITCH_STREAM_SWAP_INTERVAL=0 -DSWITCH_STREAM_FPS_LIMIT=120
 
     container:
       image: docker://devkitpro/devkita64:latest

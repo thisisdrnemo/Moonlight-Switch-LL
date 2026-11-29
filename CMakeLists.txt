@@ -150,22 +150,6 @@ if (SWITCH_FRAMEBUFFERS)
     add_definitions(-DBRLS_SWITCH_FRAMEBUFFERS_COUNT=${SWITCH_FRAMEBUFFERS})
 endif ()
 
-# Latency experiments: swap interval used while a stream is running
-# (empty = normal V-Sync, 0 = V-Sync off during streaming; menus stay synced).
-set(SWITCH_STREAM_SWAP_INTERVAL "" CACHE STRING "Swap interval during streaming (0 = V-Sync off)")
-if (NOT SWITCH_STREAM_SWAP_INTERVAL STREQUAL "")
-    message(STATUS "Swap interval during streaming: ${SWITCH_STREAM_SWAP_INTERVAL}")
-    add_definitions(-DLATENCY_LAB_STREAM_SWAP_INTERVAL=${SWITCH_STREAM_SWAP_INTERVAL})
-endif ()
-
-# Latency experiments: cap the draw rate while streaming (empty = no cap).
-# Useful together with V-Sync off, so the GPU is not flooded with frames.
-set(SWITCH_STREAM_FPS_LIMIT "" CACHE STRING "Max draws per second while streaming")
-if (SWITCH_STREAM_FPS_LIMIT)
-    message(STATUS "Draw rate cap during streaming: ${SWITCH_STREAM_FPS_LIMIT}")
-    add_definitions(-DLATENCY_LAB_STREAM_FPS_LIMIT=${SWITCH_STREAM_FPS_LIMIT})
-endif ()
-
 # Name shown in the homebrew menu, so test builds can be told apart.
 set(SWITCH_APP_TITLE "Moonlight" CACHE STRING "App title shown in the Switch homebrew menu")
 

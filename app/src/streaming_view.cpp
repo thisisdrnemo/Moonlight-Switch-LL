@@ -12,6 +12,9 @@
 #include "streaming_view.hpp"
 #include "AVFrameHolder.hpp"
 #include "LatencyStats.hpp"
+#include "DeviceStatus.hpp"
+#include "Settings.hpp"
+#include <cmath>
 #if defined(__SWITCH__) && defined(BOREALIS_USE_DEKO3D)
 #include <borealis/platforms/switch/switch_video.hpp>
 #endif
@@ -69,16 +72,23 @@ void overrideButtonsIfNeeded(bool value) {
 #endif
 }
 
+void StreamingView::applyLatencyMode() {
+    // With V-Sync on, finished images queue up in front of the display and
+    // each one waits up to two refreshes. With V-Sync off the newest image is
+    // shown at the next refresh. Uncapped drawing floods the GPU (it crashed in
+    // testing), so draws are capped.
+    if (Settings::instance().low_latency_mode()) {
+        Application::setSwapInterval(0);
+        Application::setLimitedFPS(Settings::instance().low_latency_fps_cap());
+    } else {
+        Application::setSwapInterval(1);
+        Application::setLimitedFPS(0);
+    }
+}
+
 StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host), app(app) {
     Application::getPlatform()->disableScreenDimming(true);
-#ifdef LATENCY_LAB_STREAM_SWAP_INTERVAL
-    // Latency lab: change V-Sync only while streaming; restored in the destructor.
-    Application::setSwapInterval(LATENCY_LAB_STREAM_SWAP_INTERVAL);
-#endif
-#ifdef LATENCY_LAB_STREAM_FPS_LIMIT
-    // Latency lab: cap draws per second while streaming; removed in the destructor.
-    Application::setLimitedFPS(LATENCY_LAB_STREAM_FPS_LIMIT);
-#endif
+    applyLatencyMode();
 
     setFocusable(true);
     setHideHighlight(true);
@@ -331,76 +341,110 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
 #endif
     }
 
-    if (draw_stats) {
+    const int overlayMode = Settings::instance().stats_overlay_mode();
+    if (overlayMode != 0) {
         auto stats = session->session_stats();
+        const LatencySnapshot lat = LatencyStats::instance().snapshot(LiGetMicroseconds());
+        uint32_t rtt = 0, rttVariance = 0;
+        const bool hasRtt = LiGetEstimatedRttInfo(&rtt, &rttVariance);
+        const DeviceStatusSnapshot device = DeviceStatus::instance().get();
 
-        auto statistics = fmt::format(
-                    "Estimated host PC frame rate: {:.{}f} FPS\n"
-                        "Incoming frame rate from network: {:.{}f} FPS\n"
-                        "Decoding frame rate: {:.{}f} FPS\n"
-                        "Rendering frame rate: {:.{}f} FPS\n",
-                    stats->video_decode_stats.current_host_fps, 2,
-                    stats->video_decode_stats.current_received_fps, 2,
-                    stats->video_decode_stats.current_decoded_fps, 2,
-                    stats->video_render_stats.rendered_fps, 2);
+        const std::string rttText = hasRtt ? fmt::format("{} ms", rtt) : std::string("n/a");
+        std::string batteryText = "n/a";
+        if (device.batteryPercent >= 0)
+            batteryText = fmt::format("{}%{}", device.batteryPercent, device.charging ? " (charging)" : "");
+        const std::string tempText = std::isnan(device.socTemperatureC)
+                                         ? std::string("n/a")
+                                         : fmt::format("{:.0f} C", device.socTemperatureC);
+        const float drawRate = lat.drawInterval.avgMs > 0 ? 1000.0f / (float)lat.drawInterval.avgMs : 0.0f;
+        const bool lowLatency = Settings::instance().low_latency_mode();
 
-        statistics += fmt::format("Frames dropped by your network connection: {}\n"
-                                  "Average receive time: {:.{}f} | {:.{}f} ms\n"
-                                  "Average decoding time: {:.{}f} | {:.{}f} ms\n"
-                                  "Average rendering time: {:.{}f} ms\n"
-                                  "Frame holder push/get rate: {}\n"
-                                  "Frames queue reuses | drops: {} | {}\n"
-                                  "Frames queue: {}",
-                                  stats->video_decode_stats.network_dropped_frames,
-                                  stats->video_decode_stats.current_receive_time, 2,
-                                  stats->video_decode_stats.session_receive_time, 2,
-                                  stats->video_decode_stats.current_decoding_time, 2,
-                                  stats->video_decode_stats.session_decoding_time, 2,
-                                  stats->video_render_stats.rendering_time, 2,
-                                  AVFrameHolder::instance().getStat(),
-                                  AVFrameHolder::instance().getFakeFrameStat(),
-                                  AVFrameHolder::instance().getFrameDropStat(),
-                                  AVFrameHolder::instance().getFrameQueueSize());
+        std::string statistics;
+        if (overlayMode == 1) {
+            // Compact: one line
+            statistics = fmt::format("Switch {:.0f} ms | Net {} | {:.0f} fps{} | Bat {} | {}",
+                                     lat.receiveToDraw.avgMs, rttText,
+                                     stats->video_decode_stats.current_decoded_fps,
+                                     lowLatency ? " | LL" : "", batteryText, tempText);
+        } else {
+            if (overlayMode == 3) {
+                statistics += fmt::format(
+                    "Estimated host PC frame rate: {:.2f} FPS\n"
+                    "Incoming frame rate from network: {:.2f} FPS\n"
+                    "Decoding frame rate: {:.2f} FPS\n"
+                    "Rendering frame rate: {:.2f} FPS\n"
+                    "Frames dropped by your network connection: {}\n"
+                    "Average receive time: {:.2f} | {:.2f} ms\n"
+                    "Average decoding time: {:.2f} | {:.2f} ms\n"
+                    "Average rendering time: {:.2f} ms\n"
+                    "Frames queue reuses | drops: {} | {}\n"
+                    "Frames queue: {}\n\n",
+                    stats->video_decode_stats.current_host_fps,
+                    stats->video_decode_stats.current_received_fps,
+                    stats->video_decode_stats.current_decoded_fps,
+                    stats->video_render_stats.rendered_fps,
+                    stats->video_decode_stats.network_dropped_frames,
+                    stats->video_decode_stats.current_receive_time,
+                    stats->video_decode_stats.session_receive_time,
+                    stats->video_decode_stats.current_decoding_time,
+                    stats->video_decode_stats.session_decoding_time,
+                    stats->video_render_stats.rendering_time,
+                    AVFrameHolder::instance().getFakeFrameStat(),
+                    AVFrameHolder::instance().getFrameDropStat(),
+                    AVFrameHolder::instance().getFrameQueueSize());
+            }
 
-        // Latency lab: where the time goes, averaged over the last second.
-        {
-            const LatencySnapshot lat = LatencyStats::instance().snapshot(LiGetMicroseconds());
-            uint32_t rtt = 0, rttVariance = 0;
-            const bool hasRtt = LiGetEstimatedRttInfo(&rtt, &rttVariance);
             int swapchainImages = 0;
 #if defined(__SWITCH__) && defined(BOREALIS_USE_DEKO3D)
             swapchainImages = (int)brls::FRAMEBUFFERS_COUNT;
 #endif
             statistics += fmt::format(
-                "\n--- Latency lab (avg | max, last second) ---\n"
-                "Swapchain images: {} | swap interval: {}\n"
-                "Host processing (PC): {:.1f} | {:.1f} ms\n"
-                "Network round trip: {} ms (variance {})\n"
+                "Latency (avg | max, last second)\n"
+                "Low latency mode: {}\n"
                 "Receive -> draw (Switch): {:.1f} | {:.1f} ms\n"
-                "Draw interval: {:.1f} | {:.1f} ms\n"
-                "Swapchain image wait: {:.1f} | {:.1f} ms\n"
-                "Draws without new frame: {}",
-                swapchainImages, ::VideoContext::swapInterval,
-                lat.hostProcessing.avgMs, lat.hostProcessing.maxMs,
-                hasRtt ? std::to_string(rtt) : std::string("n/a"),
-                hasRtt ? std::to_string(rttVariance) : std::string("n/a"),
+                "Network round trip: {} (variance {})\n"
+                "Host processing (PC): {}\n"
+                "Draw rate: {:.0f} per second | image wait {:.1f} ms\n"
+                "Swapchain images: {} | swap interval: {}\n"
+                "Draws without new frame: {}\n"
+                "Battery: {} | Chip: {}",
+                lowLatency ? fmt::format("on (cap {})", Settings::instance().low_latency_fps_cap()) : std::string("off"),
                 lat.receiveToDraw.avgMs, lat.receiveToDraw.maxMs,
-                lat.drawInterval.avgMs, lat.drawInterval.maxMs,
-                lat.imageWait.avgMs, lat.imageWait.maxMs,
-                lat.repeatedDraws);
+                rttText, hasRtt ? std::to_string(rttVariance) : std::string("n/a"),
+                lat.hostProcessing.samples ? fmt::format("{:.1f} | {:.1f} ms", lat.hostProcessing.avgMs, lat.hostProcessing.maxMs)
+                                           : std::string("not reported"),
+                drawRate, lat.imageWait.avgMs,
+                swapchainImages, ::VideoContext::swapInterval,
+                lat.repeatedDraws,
+                batteryText, tempText);
         }
 
+        const float textX = 20;
+        const float textY = 30;
+        const float fontSize = overlayMode == 1 ? 18 : 20;
+
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
-        nvgFontSize(vg, 20);
-        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BOTTOM);
+        nvgFontSize(vg, fontSize);
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+
+        if (Settings::instance().stats_overlay_background()) {
+            float bounds[4];
+            nvgTextBoxBounds(vg, textX, textY, width - 2 * textX, statistics.c_str(), nullptr, bounds);
+            const float pad = 8;
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, bounds[0] - pad, bounds[1] - pad,
+                           bounds[2] - bounds[0] + 2 * pad, bounds[3] - bounds[1] + 2 * pad, 6);
+            nvgFillColor(vg, nvgRGBA(0, 0, 0, 170));
+            nvgFill(vg);
+        }
 
         nvgFontBlur(vg, 1);
         nvgFillColor(vg, nvgRGBA(0, 0, 0, 255));
-        nvgTextBox(vg, 20, 30, width, statistics.c_str(), nullptr);
+        nvgTextBox(vg, textX, textY, width - 2 * textX, statistics.c_str(), nullptr);
 
         nvgFontBlur(vg, 0);
         nvgFillColor(vg, nvgRGBA(0, 255, 0, 255));
-        nvgTextBox(vg, 20, 30, width, statistics.c_str(), nullptr);
+        nvgTextBox(vg, textX, textY, width - 2 * textX, statistics.c_str(), nullptr);
     }
 
     Box::draw(vg, x, y, width, height, style, ctx);
@@ -590,12 +634,9 @@ StreamingView::~StreamingView() {
 #ifdef PLATFORM_TVOS
     updatePreferredDisplayMode(false);
 #endif
-#ifdef LATENCY_LAB_STREAM_SWAP_INTERVAL
+    // Menus always run with normal V-Sync and no draw cap.
     Application::setSwapInterval(1);
-#endif
-#ifdef LATENCY_LAB_STREAM_FPS_LIMIT
     Application::setLimitedFPS(0);
-#endif
     
     Application::getPlatform()->disableScreenDimming(false);
     Application::getPlatform()

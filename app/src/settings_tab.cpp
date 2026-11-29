@@ -196,6 +196,29 @@ SettingsTab::SettingsTab() {
     hwDecoding->init("settings/use_hw_decoding"_i18n, Settings::instance().use_hw_decoding(),
                      [](bool value) { Settings::instance().set_use_hw_decoding(value); });
 
+    lowLatencyMode->init("settings/low_latency_mode"_i18n, Settings::instance().low_latency_mode(),
+                         [](bool value) { Settings::instance().set_low_latency_mode(value); });
+
+    {
+        static const int caps[] = {90, 120, 144};
+        int selectedCap = 1;
+        for (int i = 0; i < 3; i++)
+            if (caps[i] == Settings::instance().low_latency_fps_cap()) selectedCap = i;
+        lowLatencyFpsCap->init("settings/low_latency_fps_cap"_i18n, {"90", "120", "144"}, selectedCap,
+                               [](int selected) { Settings::instance().set_low_latency_fps_cap(caps[selected]); });
+    }
+
+    statsOverlayMode->init(
+        "settings/stats_overlay_mode"_i18n,
+        {"hints/off"_i18n, "settings/stats_overlay_compact"_i18n,
+         "settings/stats_overlay_latency"_i18n, "settings/stats_overlay_full"_i18n},
+        Settings::instance().stats_overlay_mode(),
+        [](int selected) { Settings::instance().set_stats_overlay_mode(selected); });
+
+    statsOverlayBackground->init(
+        "settings/stats_overlay_background"_i18n, Settings::instance().stats_overlay_background(),
+        [](bool value) { Settings::instance().set_stats_overlay_background(value); });
+
     hwDecoding->setEnabled(false);
 
 #if defined(PLATFORM_SWITCH)

@@ -1,5 +1,36 @@
 # Latency lab
 
+## Summary
+
+Streaming to a Switch Lite had a noticeable delay compared with a Steam Deck
+on the same PC and host. Measured against the PC monitor with a
+high-resolution timer, the Switch Lite was **34 ms** behind while the Steam
+Deck was at 0 ms. The overlay measurements in this branch traced it to images
+queueing in front of the display while V-Sync is on. The new **low latency
+mode** turns V-Sync off while streaming and caps drawing (90, 120 or 144 per
+second). With it, the measured delay dropped to roughly nothing, and games
+(tested with Cyberpunk 2077) felt clearly more responsive, with little
+visible tearing.
+
+Tested on an overclocked Switch Lite, system version 22.5, Atmosphère
+1.12.0|E, with Apollo on a Windows 11 PC (AMD Radeon RX 5700 XT), 720p,
+60 fps, 20 Mbps.
+
+## How to use it
+
+* **Settings > Latency > Low latency mode** (also in the in-game menu, where
+  it applies immediately). Off by default.
+* **Low latency frame cap**: how many images Moonlight prepares per second
+  while V-Sync is off. The screen still shows 60; a higher cap means the
+  image it shows is fresher, at the cost of more work and battery. 120 is
+  the default.
+* **Stats overlay**: Off, Compact (one line), Latency, or Full (everything,
+  including the original debug stats). Shows battery level and chip
+  temperature. **Dark background behind stats** makes the text easier to
+  read.
+
+## Notes from the investigation
+
 Goal: find out why streaming to a Switch Lite feels about 60 ms behind the PC
 monitor, while a Steam Deck with the same PC and Apollo feels much faster, and
 remove as much of that delay as possible on the Switch side.
@@ -107,6 +138,13 @@ line "Swapchain images | swap interval" shows which one is running.
 
 Option `SWITCH_STREAM_FPS_LIMIT=120` together with swap interval 0. Built as
 **Moonlight nosync120**. If it does not crash, the flood was the problem.
+
+### Result
+
+Did not crash. Overlay: draw interval 8.3 ms (120 per second), swapchain
+image wait 0.1 ms (was 14.4), receive -> draw 7 ms (was 10 to 13). Timer
+test: delay down to roughly nothing. Turned into the runtime **low latency
+mode** setting described at the top.
 
 ## Ideas for later (not implemented yet)
 

@@ -20,7 +20,17 @@
             paddingLeft="@style/brls/tab_details/padding_left">
             
             <brls:Header
-                title="@i18n/streaming/input"/>
+                title="@i18n/settings/latency"/>
+
+            <brls:BooleanCell
+                id="low_latency_mode"/>
+
+            <brls:SelectorCell
+                id="low_latency_fps_cap"/>
+
+            <brls:Header
+                title="@i18n/streaming/input"
+                paddingTop="60"/>
             
             <brls:DetailCell
                 id="input_overlay"/>
@@ -92,8 +102,11 @@
                 paddingTop="60"
                 lineTop="1px"/>
                 
+            <brls:SelectorCell
+                id="stats_overlay_mode"/>
+
             <brls:BooleanCell
-                id="debug"/>
+                id="stats_overlay_background"/>
                 
             <brls:BooleanCell
                 id="onscreen_log"/>

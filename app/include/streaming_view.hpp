@@ -32,6 +32,9 @@ class StreamingView : public brls::Box {
 
     bool draw_stats = false;
 
+    // Applies the low latency settings (V-Sync off + draw cap) to the running stream.
+    void applyLatencyMode();
+
     Host getHost() { return host; }
 
     AppInfo getApp() { return app; }
