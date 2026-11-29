@@ -9,7 +9,7 @@ Moonlight-Switch-LL is a fork of [Moonlight-Switch](https://github.com/XITRIX/Mo
 
 Streaming to a Switch Lite was about two frames (roughly 33 ms) behind a Steam Deck on the same PC and host. With V-Sync on, finished images queued up in front of the display. With low latency mode the measured delay dropped to under one frame, and games felt clearly more responsive with little visible tearing.
 
-Tested on a Switch Lite overclocked with sys-clk, system version 22.5, Atmosphère 1.12.0|E, with Apollo on a Windows 11 PC, 720p, 60 fps, 20 Mbps. Details and measurements: [docs/LATENCY_LAB.md](https://github.com/thisisdrnemo/Moonlight-Switch/blob/latency-lab/docs/LATENCY_LAB.md).
+Tested on a Switch Lite overclocked with sys-clk, system version 22.5, Atmosphère 1.12.0|E, with Apollo on a Windows 11 PC, 720p, 60 fps, 20 Mbps. Details and measurements: [docs/LATENCY_LAB.md](https://github.com/thisisdrnemo/Moonlight-Switch-LL/blob/latency-lab/docs/LATENCY_LAB.md).
 
 The code was written with Claude (Anthropic's AI); Dr. NEMO directed the work and did all testing on real hardware.
 
